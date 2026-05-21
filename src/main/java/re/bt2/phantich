@@ -1,0 +1,63 @@
+# Phân tích bài toán chặn hành động bằng ngoại lệ
+
+## Vấn đề hiện tại
+
+Aspect đang sử dụng `@Before Advice` để kiểm tra quyền người dùng trước khi thực thi phương thức `add*`.
+
+Tuy nhiên khi user không có quyền, hệ thống chỉ:
+
+```java
+System.out.println("!! TRUY CẬP BỊ TỪ CHỐI !!");
+Tại sao phương thức gốc vẫn tiếp tục chạy?
+
+@Before Advice chỉ được thực thi trước method target.
+
+Nếu bên trong advice:
+
+không ném exception
+không chặn luồng chạy
+
+thì Spring AOP sẽ tiếp tục gọi method gốc bình thường.
+
+Ví dụ:
+
+@Before(...)
+public void verifyUser() {
+    System.out.println("Không có quyền");
+}
+
+Sau khi in xong:
+
+luồng chạy vẫn tiếp tục
+method addProduct() vẫn được gọi
+Nguyên nhân gốc
+
+System.out.println() chỉ là thao tác ghi log ra console.
+
+Nó:
+
+không interrupt thread
+không throw exception
+không stop execution flow
+
+=> Không có bất kỳ cơ chế nào ngăn method gốc chạy tiếp.
+
+Giải pháp đúng
+
+Khi user không đủ quyền:
+
+phải ném ra exception
+exception sẽ làm đứt luồng thực thi ngay lập tức
+
+Ví dụ:
+
+throw new RuntimeException("Access Denied");
+
+hoặc:
+
+throw new AccessDeniedException("Access Denied");
+Lợi ích
+Chặn hoàn toàn hành động trái phép
+Đảm bảo tính bảo mật
+Logic kiểm tra quyền tập trung tại Aspect
+Không cần viết if-check trong từng service
